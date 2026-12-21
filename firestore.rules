@@ -1,0 +1,195 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidPlanId(value) {
+      return value is string && value in ['direto-365', 'mix-365', 'nt-365', 'personalizado'];
+    }
+
+    function isValidDateString(value) {
+      return value is string && value.size() == 10 && value.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidOptionalDateString(value) {
+      return value is string && value.size() <= 10 && value.matches('^(\\d{4}-\\d{2}-\\d{2})?$');
+    }
+
+    function isValidCustomConfig(cfg) {
+      return cfg is map
+        && cfg.keys().hasAll(['bookIds', 'mode', 'durationDays', 'chaptersPerDay'])
+        && cfg.keys().hasOnly(['bookIds', 'mode', 'durationDays', 'chaptersPerDay'])
+        && cfg.bookIds is list
+        && cfg.bookIds.size() <= 66
+        && (cfg.bookIds.size() == 0 || cfg.bookIds[0] is string)
+        && cfg.mode is string
+        && cfg.mode in ['duration', 'chaptersPerDay']
+        && cfg.durationDays is int
+        && cfg.durationDays >= 1
+        && cfg.durationDays <= 1095
+        && cfg.chaptersPerDay is int
+        && cfg.chaptersPerDay >= 1
+        && cfg.chaptersPerDay <= 20;
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidUserSettings(data, userId) {
+      return data is map
+        && data.keys().hasAll(['userId', 'activePlanId', 'customConfig', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'activePlanId', 'customConfig', 'theme', 'createdAt', 'updatedAt'])
+        && data.userId is string
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidPlanId(data.activePlanId)
+        && isValidCustomConfig(data.customConfig)
+        && data.theme is string
+        && data.theme in ['light', 'dark']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlanProgress(data, userId, planId) {
+      return data is map
+        && data.keys().hasAll(['userId', 'planId', 'startDate', 'completedDays', 'checkedChapters', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'planId', 'startDate', 'completedDays', 'checkedChapters', 'updatedAt'])
+        && data.userId is string
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidPlanId(data.planId)
+        && data.planId == planId
+        && isValidDateString(data.startDate)
+        && data.completedDays is list
+        && data.completedDays.size() <= 1095
+        && (data.completedDays.size() == 0 || data.completedDays[0] is int)
+        && data.checkedChapters is map
+        && data.checkedChapters.size() <= 1095
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReadingNote(data, userId) {
+      return data is map
+        && data.keys().hasAll(['userId', 'title', 'content', 'dateKey', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'title', 'content', 'dateKey', 'createdAt', 'updatedAt'])
+        && data.userId is string
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.title is string
+        && data.title.size() <= 120
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 10000
+        && isValidOptionalDateString(data.dateKey)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- /users/{userId} ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['activePlanId', 'customConfig', 'theme', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // ---- /users/{userId}/plans/{planId} ----
+      match /plans/{planId} {
+        allow get: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(planId)
+          && isValidPlanId(planId)
+          && isValidPlanProgress(incoming(), userId, planId)
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(planId)
+          && isValidPlanId(planId)
+          && isValidPlanProgress(incoming(), userId, planId)
+          && incoming().userId == existing().userId
+          && incoming().planId == existing().planId
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['startDate', 'completedDays', 'checkedChapters', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(planId);
+      }
+
+      // ---- /users/{userId}/notes/{noteId} ----
+      match /notes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isValidReadingNote(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isValidReadingNote(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'dateKey', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(noteId);
+      }
+    }
+  }
+}

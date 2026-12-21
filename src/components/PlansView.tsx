@@ -1,3 +1,4 @@
+import {User} from 'firebase/auth';
 import {
   BarChart3,
   BookOpen,
@@ -19,6 +20,7 @@ import {
   buildCustomSchedule,
 } from '../data/plans';
 import {addDaysToDate} from '../utils/storage';
+import {CloudAccountCard} from './CloudAccountCard';
 import {CrossIcon, MenorahCrossIcon} from './PlanIcons';
 import {PWAInstallButton} from './PWAInstallButton';
 
@@ -30,6 +32,12 @@ interface PlansViewProps {
   schedule: ReadingDay[];
   completedSet: Set<number>;
   checkedChapters: Record<number, string[]>;
+  user: User | null;
+  authReady: boolean;
+  syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  authError: string | null;
+  onSignIn: () => void;
+  onSignOut: () => void;
   onSelectPlan: (planId: PlanId) => void;
   onSaveCustomPlan: (config: CustomPlanConfig) => void;
   onChangeStartDate: (dateStr: string) => void;
@@ -94,6 +102,12 @@ export function PlansView({
   schedule,
   completedSet,
   checkedChapters,
+  user,
+  authReady,
+  syncStatus,
+  authError,
+  onSignIn,
+  onSignOut,
   onSelectPlan,
   onSaveCustomPlan,
   onChangeStartDate,
@@ -856,6 +870,16 @@ export function PlansView({
           <PWAInstallButton variant="subtle" />
         </div>
       </section>
+
+      {/* Conta e salvamento na nuvem */}
+      <CloudAccountCard
+        user={user}
+        authReady={authReady}
+        syncStatus={syncStatus}
+        authError={authError}
+        onSignIn={onSignIn}
+        onSignOut={onSignOut}
+      />
     </div>
   );
 }

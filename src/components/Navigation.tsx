@@ -1,7 +1,7 @@
-import {BarChart3, BookOpen, Home, Moon, Sun} from 'lucide-react';
+import {BarChart3, BookOpen, Home, Moon, NotebookPen, Sun} from 'lucide-react';
 import {BrandLogo} from './BrandLogo';
 
-export type NavTab = 'inicio' | 'plano' | 'estatisticas';
+export type NavTab = 'inicio' | 'notas' | 'plano' | 'estatisticas';
 
 interface DesktopHeaderProps {
   activeTab: NavTab;
@@ -13,6 +13,7 @@ interface DesktopHeaderProps {
 const NAV_ITEMS: {id: NavTab; label: string; Icon: typeof Home}[] = [
   {id: 'inicio', label: 'Início', Icon: Home},
   {id: 'plano', label: 'Planos', Icon: BookOpen},
+  {id: 'notas', label: 'Notas', Icon: NotebookPen},
   {id: 'estatisticas', label: 'Estatísticas', Icon: BarChart3},
 ];
 
@@ -88,7 +89,7 @@ export function MobileBottomNav({
       className="lg:hidden shrink-0 relative z-40 w-full bg-white/95 dark:bg-[#0C1E27]/95 backdrop-blur-md border-t border-[#D9E2E6] dark:border-[#1E3B4A] rounded-t-[24px] shadow-[0_-4px_20px_-8px_rgba(72,54,20,0.12)] dark:shadow-[0_-4px_20px_-8px_rgba(0,0,0,0.45)] pb-safe"
       aria-label="Navegação inferior"
     >
-      <div className="grid grid-cols-3 items-center max-w-md mx-auto px-2 pt-1.5 pb-1">
+      <div className="grid grid-cols-4 items-center max-w-md mx-auto px-1 pt-1.5 pb-1">
         {NAV_ITEMS.map(({id, label, Icon}) => {
           const active = activeTab === id;
           return (

@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Preferências gerais do usuário autenticado (plano ativo, configuração personalizada e tema).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID do usuário proprietário no Firebase Auth.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activePlanId": {
+          "type": "string",
+          "description": "Plano de leitura atualmente ativo.",
+          "enum": ["direto-365", "mix-365", "nt-365", "personalizado"]
+        },
+        "customConfig": {
+          "type": "object",
+          "description": "Configuração do plano personalizado (livros, modo, duração e capítulos por dia)."
+        },
+        "theme": {
+          "type": "string",
+          "description": "Preferência de tema visual.",
+          "enum": ["light", "dark"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de criação gerado pelo servidor (request.time)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de atualização gerado pelo servidor (request.time)."
+        }
+      },
+      "required": ["userId", "activePlanId", "customConfig", "theme", "createdAt", "updatedAt"]
+    },
+    "PlanProgress": {
+      "title": "PlanProgress",
+      "description": "Progresso de leitura de um plano específico pertencente ao usuário.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID do usuário proprietário no Firebase Auth.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planId": {
+          "type": "string",
+          "description": "Identificador do plano correspondente ao ID do documento.",
+          "enum": ["direto-365", "mix-365", "nt-365", "personalizado"]
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Data de início do plano no formato YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "completedDays": {
+          "type": "array",
+          "description": "Lista limitada de dias concluídos (máx. 1095)."
+        },
+        "checkedChapters": {
+          "type": "object",
+          "description": "Mapa de dia -> lista de capítulos marcados."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de atualização gerado pelo servidor (request.time)."
+        }
+      },
+      "required": ["userId", "planId", "startDate", "completedDays", "checkedChapters", "updatedAt"]
+    },
+    "ReadingNote": {
+      "title": "ReadingNote",
+      "description": "Anotação pessoal do usuário, opcionalmente vinculada a uma data específica.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID do usuário proprietário no Firebase Auth.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Título opcional da nota.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "content": {
+          "type": "string",
+          "description": "Conteúdo de texto da nota.",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Data vinculada no formato YYYY-MM-DD ou string vazia para nota geral.",
+          "minLength": 0,
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de criação gerado pelo servidor (request.time)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de atualização gerado pelo servidor (request.time)."
+        }
+      },
+      "required": ["userId", "title", "content", "dateKey", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Preferências gerais do usuário autenticado."
+    },
+    "/users/{userId}/plans/{planId}": {
+      "schema": { "$ref": "#/entities/PlanProgress" },
+      "description": "Progresso salvo por plano para cada usuário."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/ReadingNote" },
+      "description": "Anotações pessoais (diárias ou gerais) de cada usuário."
+    }
+  }
+}

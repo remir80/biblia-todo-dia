@@ -118,15 +118,15 @@ export function HomeView({
       </header>
 
       {/* Main content area */}
-      <div className="flex-1 w-full max-w-md lg:max-w-4xl mx-auto px-4 lg:px-8 pt-3 pb-3 lg:py-4 flex flex-col justify-between gap-2 lg:gap-3.5 overflow-hidden">
+      <div className="flex-1 w-full max-w-md lg:max-w-4xl mx-auto px-3.5 lg:px-8 pt-2 pb-2 lg:py-4 flex flex-col justify-between gap-1.5 lg:gap-3.5 overflow-hidden">
         {/* 1. Versículo que exalta a Bíblia */}
         <section
-          className="px-4 sm:px-6 shrink-0 text-center"
+          className="px-3 sm:px-5 shrink-0 text-center"
           aria-label="Versículo sobre a Palavra de Deus"
         >
-          <p className="font-editorial italic font-medium text-[15.5px] sm:text-[16.5px] lg:text-[20px] leading-[1.2] text-[#013446] dark:text-[#F0F4F6] text-balance max-w-[46ch] lg:max-w-[66ch] mx-auto">
+          <p className="font-editorial italic font-medium text-[17px] sm:text-[18px] lg:text-[21px] leading-[1.2] text-[#013446] dark:text-[#F0F4F6] text-balance max-w-[44ch] lg:max-w-[66ch] mx-auto">
             “{verse.text}”{' '}
-            <span className="not-italic font-sans text-[11px] lg:text-[12px] font-semibold text-[#AA3238] dark:text-[#E87A7E] whitespace-nowrap">
+            <span className="not-italic font-sans text-[12px] lg:text-[13px] font-semibold text-[#AA3238] dark:text-[#E87A7E] whitespace-nowrap">
               ({verse.reference})
             </span>
           </p>
@@ -134,20 +134,20 @@ export function HomeView({
 
         {/* 2. Plano ativo */}
         <section
-          className="rounded-2xl px-4 py-2 lg:px-5 lg:py-3 bg-[#013446] dark:bg-[#133847] text-white shadow-[0_6px_18px_-8px_rgba(1,52,70,0.42)] flex items-center justify-between gap-3 shrink-0"
+          className="rounded-2xl px-3.5 py-2 lg:px-5 lg:py-3 bg-[#013446] dark:bg-[#133847] text-white shadow-[0_6px_18px_-8px_rgba(1,52,70,0.42)] flex items-center justify-between gap-3 shrink-0"
           aria-label="Plano ativo"
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-white/12 flex items-center justify-center text-[#A9CAD1] shrink-0">
               <Calendar className="w-4 h-4" strokeWidth={2} />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-medium text-[#A9CAD1] leading-none">
+              <p className="text-[11px] font-medium text-[#A9CAD1] leading-none">
                 Plano ativo
               </p>
-              <p className="text-[14.5px] lg:text-[16.5px] font-semibold text-white leading-tight mt-0.5 truncate">
+              <p className="text-[16px] lg:text-[18px] font-semibold text-white leading-tight mt-0.5 truncate">
                 {plan.name}{' '}
-                <span className="font-normal text-[#C6DCE0] tabular-nums">
+                <span className="font-normal text-[14px] lg:text-[15.5px] text-[#C6DCE0] tabular-nums">
                   · Dia {viewingDay} de {plan.totalDays}
                 </span>
               </p>
@@ -156,7 +156,7 @@ export function HomeView({
 
           <button
             onClick={onChangePlan}
-            className="px-3.5 py-1.5 rounded-full bg-white text-[#013446] hover:bg-[#EAF1F3] text-[12px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full bg-white text-[#013446] hover:bg-[#EAF1F3] text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Mudar
           </button>
@@ -167,16 +167,16 @@ export function HomeView({
           className="surface-card rounded-2xl overflow-hidden shrink-0"
           aria-label="Leitura do dia"
         >
-          <div className="px-4 py-1.5 lg:px-5 lg:py-2 bg-[#EBF2F4] dark:bg-[#152D39] border-b border-[#D5E2E6] dark:border-[#1E3B4A] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <BookOpen className="w-[15px] h-[15px] text-[#013446] dark:text-[#80A3AA] shrink-0" strokeWidth={2.2} />
-              <h2 className="text-[12.5px] lg:text-[13.5px] font-bold text-[#013446] dark:text-[#F0F4F6] truncate">
+          <div className="px-3.5 py-1.5 lg:px-5 lg:py-2 bg-[#EBF2F4] dark:bg-[#152D39] border-b border-[#D5E2E6] dark:border-[#1E3B4A] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <BookOpen className="w-4 h-4 text-[#013446] dark:text-[#80A3AA] shrink-0" strokeWidth={2.2} />
+              <h2 className="text-[14px] lg:text-[15px] font-bold text-[#013446] dark:text-[#F0F4F6] truncate">
                 {isViewingToday
                   ? 'Leitura de hoje'
                   : formatShortDate(displayedDate)}
               </h2>
               {!displayedReading.isRestDay && (
-                <span className="text-[11.5px] font-semibold text-[#4A727B] dark:text-[#93AEB9] tabular-nums shrink-0">
+                <span className="text-[12.5px] font-semibold text-[#4A727B] dark:text-[#93AEB9] tabular-nums shrink-0">
                   {isViewingToday ? '· ' : ''}
                   {checkedCountDisplayed}/{displayedReading.chapters.length}
                 </span>
@@ -185,22 +185,22 @@ export function HomeView({
 
             <button
               onClick={onOpenDatePicker}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-[#102530] border border-[#CBD8DD] dark:border-[#2B4F61] text-[11px] font-semibold text-[#013446] dark:text-[#F0F4F6] hover:bg-[#E7EFF2] dark:hover:bg-[#193544] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-[#102530] border border-[#CBD8DD] dark:border-[#2B4F61] text-[12px] font-semibold text-[#013446] dark:text-[#F0F4F6] hover:bg-[#E7EFF2] dark:hover:bg-[#193544] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <CalendarDays className="w-3.5 h-3.5 text-[#4A727B] dark:text-[#80A3AA]" strokeWidth={2} />
               <span>Ir para data</span>
             </button>
           </div>
 
-          <div className="px-4 lg:px-5">
+          <div className="px-3.5 lg:px-5">
             {displayedReading.isRestDay ? (
-              <div className="py-2.5 flex items-center justify-between gap-3">
-                <p className="font-editorial text-[19px] text-[#013446] dark:text-[#F0F4F6]">
+              <div className="py-2 flex items-center justify-between gap-3">
+                <p className="font-editorial text-[21px] text-[#013446] dark:text-[#F0F4F6]">
                   Dia de revisão e reflexão
                 </p>
                 <button
                   onClick={() => onToggleDayCompleted(viewingDay)}
-                  className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#013446] dark:text-[#80A3AA] cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#013446] dark:text-[#80A3AA] cursor-pointer shrink-0"
                   role="checkbox"
                   aria-checked={isDisplayedCompleted}
                 >
@@ -221,9 +221,9 @@ export function HomeView({
                 {groupedBooks.map((group) => (
                   <div
                     key={group.bookId}
-                    className="py-1.5 lg:py-2 flex items-center justify-between gap-3"
+                    className="py-1.5 lg:py-2 flex items-center justify-between gap-2.5"
                   >
-                    <span className="font-editorial text-[19.5px] lg:text-[22px] font-semibold leading-none text-[#013446] dark:text-[#F0F4F6] truncate">
+                    <span className="font-editorial text-[20px] min-[380px]:text-[22px] lg:text-[24px] font-semibold leading-none text-[#013446] dark:text-[#F0F4F6] truncate">
                       {group.bookName}
                     </span>
 
@@ -237,17 +237,17 @@ export function HomeView({
                             role="checkbox"
                             aria-checked={checked}
                             aria-label={`${group.bookName} capítulo ${ch.chapter}`}
-                            className={`inline-flex items-center justify-center gap-1 min-w-[42px] h-[30px] lg:h-[34px] px-2 rounded-lg border text-[12.5px] font-semibold tabular-nums transition-all cursor-pointer ${
+                            className={`inline-flex items-center justify-center gap-1 min-w-[40px] min-[380px]:min-w-[44px] h-[32px] lg:h-[36px] px-1.5 min-[380px]:px-2 rounded-lg border text-[14px] font-semibold tabular-nums transition-all cursor-pointer ${
                               checked
                                 ? 'bg-[#013446] border-[#013446] text-white dark:bg-[#80A3AA] dark:border-[#80A3AA] dark:text-[#091820]'
                                 : 'bg-[#F6F9FA] border-[#C5D5DB] text-[#013446] hover:border-[#013446] dark:bg-[#17303D] dark:border-[#2C4E60] dark:text-[#F0F4F6]'
                             }`}
                           >
                             {checked ? (
-                              <Check className="w-3 h-3 shrink-0" strokeWidth={3} />
+                              <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={3} />
                             ) : (
                               <span
-                                className="w-2.5 h-2.5 rounded-[3px] border border-[#80A3AA] dark:border-[#6A8E9E] shrink-0"
+                                className="w-3 h-3 rounded-[3px] border border-[#80A3AA] dark:border-[#6A8E9E] shrink-0"
                                 aria-hidden="true"
                               />
                             )}
@@ -262,11 +262,11 @@ export function HomeView({
             )}
 
             {/* Bottom row inside Leitura de hoje: optional "Voltar para hoje" + "Marcar todos" */}
-            <div className="py-2 border-t border-[#EDF2F4] dark:border-[#1C3644] flex items-center justify-between gap-2">
+            <div className="py-1.5 border-t border-[#EDF2F4] dark:border-[#1C3644] flex items-center justify-between gap-2">
               {!isViewingToday ? (
                 <button
                   onClick={onBackToToday}
-                  className="inline-flex items-center gap-1 min-w-0 text-left text-[11px] font-semibold text-[#4A727B] dark:text-[#80A3AA] hover:underline cursor-pointer leading-tight"
+                  className="inline-flex items-center gap-1 min-w-0 text-left text-[12px] font-semibold text-[#4A727B] dark:text-[#80A3AA] hover:underline cursor-pointer leading-tight"
                 >
                   <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">Voltar para a leitura de hoje</span>
@@ -277,7 +277,7 @@ export function HomeView({
 
               <button
                 onClick={() => onToggleDayCompleted(viewingDay)}
-                className={`px-3.5 py-1 rounded-full text-[11.5px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3.5 py-1 rounded-full text-[12.5px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isDisplayedCompleted || allDisplayedChecked
                     ? 'bg-[#D6E5E9] dark:bg-[#1E3E4E] text-[#013446] dark:text-[#BCE0EC]'
                     : 'bg-[#013446] dark:bg-[#80A3AA] text-white dark:text-[#091820] hover:bg-[#0D4B61] dark:hover:bg-[#9BBCC3]'
@@ -293,42 +293,42 @@ export function HomeView({
 
         {/* 4. Versículo para memorizar */}
         <section
-          className="rounded-2xl px-4 py-2 lg:px-5 lg:py-3 bg-[#EBF2F4] dark:bg-[#152D39] border border-[#D5E2E6] dark:border-[#1E3B4A] shrink-0"
+          className="rounded-2xl px-3.5 py-2 lg:px-5 lg:py-3 bg-[#EBF2F4] dark:bg-[#152D39] border border-[#D5E2E6] dark:border-[#1E3B4A] shrink-0"
           aria-label="Versículo para memorizar"
         >
           <div className="flex items-center justify-between gap-2 mb-0.5">
-            <span className="text-[10.5px] font-semibold text-[#013446] dark:text-[#F0F4F6] tabular-nums">
+            <span className="text-[12px] font-semibold text-[#013446] dark:text-[#F0F4F6] tabular-nums">
               Para memorizar · Dias {memorizeInfo.startDay}–{memorizeInfo.endDay}
             </span>
-            <span className="text-[11px] font-semibold text-[#4A727B] dark:text-[#93AEB9]">
+            <span className="text-[12px] font-semibold text-[#4A727B] dark:text-[#93AEB9] shrink-0">
               {memorizeInfo.verse.reference}
             </span>
           </div>
-          <p className="font-editorial text-[16px] lg:text-[19px] leading-[1.2] text-[#013446] dark:text-[#F0F4F6] text-left line-clamp-2 lg:line-clamp-none">
+          <p className="font-editorial text-[18px] lg:text-[20px] leading-[1.2] text-[#013446] dark:text-[#F0F4F6] text-left line-clamp-2 lg:line-clamp-none">
             “{memorizeInfo.verse.text}”
           </p>
         </section>
 
         {/* 5. Estatísticas, Atrasados e outros números */}
         <section
-          className="surface-card rounded-2xl px-3.5 py-2 lg:px-5 lg:py-3 space-y-1.5 shrink-0"
+          className="surface-card rounded-2xl px-3 py-2 lg:px-5 lg:py-3 space-y-1.5 shrink-0"
           aria-label="Estatísticas e resumo"
         >
           <div className="grid grid-cols-4 divide-x divide-[#DCE5E9] dark:divide-[#1E3B4A] text-center">
             <div className="px-1">
-              <p className="text-[17px] lg:text-[21px] font-bold leading-none text-[#013446] dark:text-[#F0F4F6] tabular-nums">
+              <p className="text-[20px] lg:text-[23px] font-bold leading-none text-[#013446] dark:text-[#F0F4F6] tabular-nums">
                 {roundedPercent}%
               </p>
-              <p className="mt-1 text-[10px] font-medium text-[#5E7B86] dark:text-[#93AEB9]">
+              <p className="mt-1 text-[11.5px] font-medium text-[#5E7B86] dark:text-[#93AEB9]">
                 Concluído
               </p>
             </div>
 
             <div className="px-1">
-              <p className="text-[17px] lg:text-[21px] font-bold leading-none text-[#4A727B] dark:text-[#80A3AA] tabular-nums">
+              <p className="text-[20px] lg:text-[23px] font-bold leading-none text-[#4A727B] dark:text-[#80A3AA] tabular-nums">
                 {completedDaysCount}
               </p>
-              <p className="mt-1 text-[10px] font-medium text-[#5E7B86] dark:text-[#93AEB9]">
+              <p className="mt-1 text-[11.5px] font-medium text-[#5E7B86] dark:text-[#93AEB9]">
                 Lidos
               </p>
             </div>
@@ -339,7 +339,7 @@ export function HomeView({
               title="Escolher data no calendário"
             >
               <p
-                className={`text-[17px] lg:text-[21px] font-bold leading-none tabular-nums ${
+                className={`text-[20px] lg:text-[23px] font-bold leading-none tabular-nums ${
                   overdueCount > 0
                     ? 'text-[#AA3238] dark:text-[#E86D72]'
                     : 'text-[#6C8994] dark:text-[#93AEB9]'
@@ -347,16 +347,16 @@ export function HomeView({
               >
                 {overdueCount}
               </p>
-              <p className="mt-1 text-[10px] font-medium text-[#5E7B86] dark:text-[#93AEB9] group-hover:underline">
+              <p className="mt-1 text-[11.5px] font-medium text-[#5E7B86] dark:text-[#93AEB9] group-hover:underline">
                 Atrasados
               </p>
             </button>
 
             <div className="px-1">
-              <p className="text-[17px] lg:text-[21px] font-bold leading-none text-[#013446] dark:text-[#CFE1E6] tabular-nums">
+              <p className="text-[20px] lg:text-[23px] font-bold leading-none text-[#013446] dark:text-[#CFE1E6] tabular-nums">
                 {pendingDaysCount}
               </p>
-              <p className="mt-1 text-[10px] font-medium text-[#5E7B86] dark:text-[#93AEB9]">
+              <p className="mt-1 text-[11.5px] font-medium text-[#5E7B86] dark:text-[#93AEB9]">
                 Restam
               </p>
             </div>
@@ -378,7 +378,7 @@ export function HomeView({
             />
           </div>
 
-          <p className="text-center text-[10.5px] font-medium text-[#56707A] dark:text-[#9AB1BC] tabular-nums leading-none">
+          <p className="text-center text-[12px] font-medium text-[#56707A] dark:text-[#9AB1BC] tabular-nums leading-none">
             {readChaptersCount} de {totalChaptersCount} capítulos lidos
             {overdueCount === 0 && isTodayCompleted ? ' · Em dia' : ''}
           </p>

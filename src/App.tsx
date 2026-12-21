@@ -1,8 +1,10 @@
+import {User, onAuthStateChanged, signInWithPopup, signOut} from 'firebase/auth';
 import {WifiOff} from 'lucide-react';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {DatePickerModal} from './components/DatePickerModal';
 import {HomeView} from './components/HomeView';
 import {DesktopHeader, MobileBottomNav, NavTab} from './components/Navigation';
+import {NotesView} from './components/NotesView';
 import {PlanPickerModal} from './components/PlanPickerModal';
 import {PlansView} from './components/PlansView';
 import {ReadingView} from './components/ReadingView';
@@ -16,6 +18,22 @@ import {
 } from './data/plans';
 import {DAILY_VERSES} from './data/verses';
 import {useOnlineStatus} from './hooks/useOnlineStatus';
+import {
+  createCloudNote,
+  deleteCloudNote,
+  fetchCloudUserBundle,
+  saveCloudPlanProgress,
+  saveCloudSettings,
+  updateCloudNote,
+} from './lib/cloudSync';
+import {auth, googleProvider} from './lib/firebase';
+import {
+  ReadingNote,
+  generateNoteId,
+  loadLocalNotes,
+  sanitizeNoteInput,
+  saveLocalNotes,
+} from './utils/notesStorage';
 import {
   AppState,
   calculateCurrentPlanDay,
@@ -36,6 +54,7 @@ function loadInitialDark(): boolean {
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
+  const [notes, setNotes] = useState<ReadingNote[]>(() => loadLocalNotes());
   const [isDark, setIsDark] = useState<boolean>(() => loadInitialDark());
   const [activeTab, setActiveTab] = useState<NavTab>('inicio');
   const [verseIndex, setVerseIndex] = useState<number>(() =>
@@ -46,9 +65,25 @@ export default function App() {
   const [planPickerOpen, setPlanPickerOpen] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [authError, setAuthError] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const isOnline = useOnlineStatus();
+
+  const hydratedUidRef = useRef<string | null>(null);
+  const cloudSettingsExistsRef = useRef(false);
+  const cloudPlanExistsRef = useRef<Set<PlanId>>(new Set());
+  const lastSettingsHashRef = useRef('');
+  const lastPlanHashesRef = useRef<Partial<Record<PlanId, string>>>({});
+  const stateRef = useRef(state);
+  const isDarkRef = useRef(isDark);
+  const notesRef = useRef(notes);
+  stateRef.current = state;
+  isDarkRef.current = isDark;
+  notesRef.current = notes;
 
   // Persist light/dark mode and toggle .dark class on <html>
   useEffect(() => {
@@ -69,6 +104,159 @@ export default function App() {
   useEffect(() => {
     saveAppState(state);
   }, [state]);
+
+  useEffect(() => {
+    saveLocalNotes(notes);
+  }, [notes]);
+
+  // Firebase Auth listener & initial cloud hydration/upload
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+      setAuthError(null);
+
+      if (!nextUser) {
+        hydratedUidRef.current = null;
+        cloudSettingsExistsRef.current = false;
+        cloudPlanExistsRef.current = new Set();
+        lastSettingsHashRef.current = '';
+        lastPlanHashesRef.current = {};
+        setSyncStatus('idle');
+        return;
+      }
+
+      if (hydratedUidRef.current === nextUser.uid) return;
+      setSyncStatus('syncing');
+
+      try {
+        const bundle = await fetchCloudUserBundle(nextUser.uid);
+        hydratedUidRef.current = nextUser.uid;
+        cloudSettingsExistsRef.current = bundle.hasSettingsDoc;
+        cloudPlanExistsRef.current = new Set(bundle.existingPlanIds);
+
+        const localState = stateRef.current;
+        const localDark = isDarkRef.current;
+        const localNotes = notesRef.current;
+
+        if (bundle.hasSettingsDoc && bundle.settings) {
+          const mergedProgress: AppState['progressByPlan'] = {
+            ...localState.progressByPlan,
+          };
+          const planIds: PlanId[] = ['direto-365', 'mix-365', 'nt-365', 'personalizado'];
+          for (const pid of planIds) {
+            if (bundle.progressByPlan[pid]) {
+              mergedProgress[pid] = bundle.progressByPlan[pid]!;
+            }
+          }
+          const mergedState: AppState = {
+            activePlanId: bundle.settings.activePlanId,
+            customConfig: bundle.settings.customConfig,
+            progressByPlan: mergedProgress,
+          };
+          const mergedDark = bundle.settings.theme === 'dark';
+
+          lastSettingsHashRef.current = JSON.stringify({
+            activePlanId: mergedState.activePlanId,
+            customConfig: mergedState.customConfig,
+            isDark: mergedDark,
+          });
+          for (const pid of planIds) {
+            lastPlanHashesRef.current[pid] = JSON.stringify(mergedState.progressByPlan[pid]);
+          }
+
+          setState(mergedState);
+          setIsDark(mergedDark);
+        } else {
+          // First time signing in: upload existing local state to cloud
+          await saveCloudSettings(nextUser.uid, localState, localDark, false);
+          cloudSettingsExistsRef.current = true;
+          lastSettingsHashRef.current = JSON.stringify({
+            activePlanId: localState.activePlanId,
+            customConfig: localState.customConfig,
+            isDark: localDark,
+          });
+
+          const planIds: PlanId[] = ['direto-365', 'mix-365', 'nt-365', 'personalizado'];
+          for (const pid of planIds) {
+            const exists = cloudPlanExistsRef.current.has(pid);
+            await saveCloudPlanProgress(nextUser.uid, pid, localState.progressByPlan[pid], exists);
+            cloudPlanExistsRef.current.add(pid);
+            lastPlanHashesRef.current[pid] = JSON.stringify(localState.progressByPlan[pid]);
+          }
+        }
+
+        if (bundle.notes.length > 0) {
+          setNotes(bundle.notes);
+        } else if (localNotes.length > 0) {
+          for (const n of localNotes.slice(0, 100)) {
+            await createCloudNote(nextUser.uid, n);
+          }
+        }
+
+        setSyncStatus('synced');
+      } catch (err) {
+        console.error('Cloud sync failed:', err);
+        setSyncStatus('error');
+      }
+    });
+
+    return () => unsub();
+  }, []);
+
+  // Debounced cloud sync for settings (plan choice, customConfig, theme)
+  useEffect(() => {
+    if (!authReady || !user || hydratedUidRef.current !== user.uid) return;
+    const hash = JSON.stringify({
+      activePlanId: state.activePlanId,
+      customConfig: state.customConfig,
+      isDark,
+    });
+    if (hash === lastSettingsHashRef.current) return;
+
+    const timer = window.setTimeout(async () => {
+      setSyncStatus('syncing');
+      try {
+        await saveCloudSettings(user.uid, state, isDark, cloudSettingsExistsRef.current);
+        cloudSettingsExistsRef.current = true;
+        lastSettingsHashRef.current = hash;
+        setSyncStatus('synced');
+      } catch (err) {
+        console.error('Failed to sync settings:', err);
+        setSyncStatus('error');
+      }
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [authReady, user, state.activePlanId, state.customConfig, isDark]);
+
+  // Debounced cloud sync for changed plan progress
+  useEffect(() => {
+    if (!authReady || !user || hydratedUidRef.current !== user.uid) return;
+    const planIds: PlanId[] = ['direto-365', 'mix-365', 'nt-365', 'personalizado'];
+    const dirty = planIds.filter(
+      (pid) => JSON.stringify(state.progressByPlan[pid]) !== lastPlanHashesRef.current[pid],
+    );
+    if (dirty.length === 0) return;
+
+    const timer = window.setTimeout(async () => {
+      setSyncStatus('syncing');
+      try {
+        for (const pid of dirty) {
+          const exists = cloudPlanExistsRef.current.has(pid);
+          await saveCloudPlanProgress(user.uid, pid, state.progressByPlan[pid], exists);
+          cloudPlanExistsRef.current.add(pid);
+          lastPlanHashesRef.current[pid] = JSON.stringify(state.progressByPlan[pid]);
+        }
+        setSyncStatus('synced');
+      } catch (err) {
+        console.error('Failed to sync plan progress:', err);
+        setSyncStatus('error');
+      }
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [authReady, user, state.progressByPlan]);
 
   useEffect(() => {
     return () => {
@@ -453,6 +641,109 @@ export default function App() {
     showNotice(`Plano ${activePlan.name} reiniciado.`);
   };
 
+  const handleSignIn = async () => {
+    setAuthError(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      showNotice('Conta Google conectada!');
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error && 'code' in error
+          ? String((error as {code?: unknown}).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          'Este domínio ainda não está autorizado no Firebase Authentication.',
+        );
+      } else {
+        setAuthError('Não foi possível entrar com o Google. Tente novamente.');
+      }
+    }
+  };
+
+  const handleSignOut = async () => {
+    setAuthError(null);
+    try {
+      await signOut(auth);
+      showNotice('Você saiu da sua conta.');
+    } catch (err) {
+      console.error('Sign out error:', err);
+    }
+  };
+
+  const handleSaveNote = async (params: {
+    id?: string;
+    title: string;
+    content: string;
+    dateKey: string;
+  }) => {
+    const clean = sanitizeNoteInput(params.title, params.content, params.dateKey);
+    if (!clean.content) return;
+    const now = Date.now();
+
+    if (params.id) {
+      setNotes((prev) =>
+        prev
+          .map((n) =>
+            n.id === params.id
+              ? {...n, title: clean.title, content: clean.content, dateKey: clean.dateKey, updatedAtMs: now}
+              : n,
+          )
+          .sort((a, b) => b.updatedAtMs - a.updatedAtMs),
+      );
+      showNotice('Nota atualizada.');
+      if (user && hydratedUidRef.current === user.uid) {
+        setSyncStatus('syncing');
+        try {
+          await updateCloudNote(user.uid, params.id, clean.title, clean.content, clean.dateKey);
+          setSyncStatus('synced');
+        } catch (err) {
+          console.error('Failed to update cloud note:', err);
+          setSyncStatus('error');
+        }
+      }
+    } else {
+      const newNote: ReadingNote = {
+        id: generateNoteId(),
+        title: clean.title,
+        content: clean.content,
+        dateKey: clean.dateKey,
+        createdAtMs: now,
+        updatedAtMs: now,
+      };
+      setNotes((prev) => [newNote, ...prev]);
+      showNotice('Nota salva.');
+      if (user && hydratedUidRef.current === user.uid) {
+        setSyncStatus('syncing');
+        try {
+          await createCloudNote(user.uid, newNote);
+          setSyncStatus('synced');
+        } catch (err) {
+          console.error('Failed to create cloud note:', err);
+          setSyncStatus('error');
+        }
+      }
+    }
+  };
+
+  const handleDeleteNote = async (noteId: string) => {
+    setNotes((prev) => prev.filter((n) => n.id !== noteId));
+    showNotice('Nota excluída.');
+    if (user && hydratedUidRef.current === user.uid) {
+      setSyncStatus('syncing');
+      try {
+        await deleteCloudNote(user.uid, noteId);
+        setSyncStatus('synced');
+      } catch (err) {
+        console.error('Failed to delete cloud note:', err);
+        setSyncStatus('error');
+      }
+    }
+  };
+
   const currentReadingDay = readingView
     ? schedule[readingView.day - 1] || schedule[0]
     : null;
@@ -528,6 +819,18 @@ export default function App() {
             onOpenDatePicker={() => setDatePickerOpen(true)}
             onBackToToday={() => setSelectedDayOverride(null)}
           />
+        ) : activeTab === 'notas' ? (
+          <NotesView
+            notes={notes}
+            user={user}
+            authReady={authReady}
+            syncStatus={syncStatus}
+            authError={authError}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+            onSaveNote={handleSaveNote}
+            onDeleteNote={handleDeleteNote}
+          />
         ) : activeTab === 'plano' ? (
           <PlansView
             plans={plans}
@@ -537,6 +840,12 @@ export default function App() {
             schedule={schedule}
             completedSet={completedSet}
             checkedChapters={activeProgress.checkedChapters}
+            user={user}
+            authReady={authReady}
+            syncStatus={syncStatus}
+            authError={authError}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
             onSelectPlan={handleSelectPlan}
             onSaveCustomPlan={handleSaveCustomPlan}
             onChangeStartDate={handleChangeStartDate}
@@ -556,7 +865,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile bottom nav — only 3 items: Início, Planos, Estatísticas */}
+      {/* Mobile bottom nav — 4 items: Início, Notas, Planos, Estatísticas */}
       <MobileBottomNav
         activeTab={readingView ? readingView.returnTab : activeTab}
         onSelectTab={handleSelectTab}
