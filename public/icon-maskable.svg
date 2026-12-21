@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#2E4A1B"/>
+  <!-- Centered emblem inside strict 80% safe zone for maskable Android icons -->
+  <path d="M256 144V242M222 174H290" stroke="#E0BE64" stroke-width="18" stroke-linecap="round"/>
+  <path d="M256 264C224 242 178 238 140 246L150 336C188 328 228 332 256 352C284 332 324 328 362 336L372 246C334 238 288 242 256 264Z" fill="#FAF5EA" stroke="#FAF5EA" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M256 264V352" stroke="#2E4A1B" stroke-width="10" stroke-linecap="round"/>
+  <path d="M174 274C198 271 218 273 234 280M176 296C198 293 218 295 234 302M179 318C200 315 218 317 234 323" stroke="#C59B38" stroke-width="7" stroke-linecap="round"/>
+  <path d="M338 274C314 271 294 273 278 280M336 296C314 293 294 295 278 302M333 318C312 315 294 317 278 323" stroke="#C59B38" stroke-width="7" stroke-linecap="round"/>
+  <path d="M192 380C234 369 278 369 320 380" stroke="#E0BE64" stroke-width="8" stroke-linecap="round" fill="none"/>
+</svg>

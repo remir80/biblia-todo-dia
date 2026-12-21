@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#FAF5EA"/>
+  <rect x="24" y="24" width="464" height="464" rx="76" fill="none" stroke="#E4D8BE" stroke-width="6"/>
+  <!-- Soft golden cross above book -->
+  <path d="M256 108V238M210 148H302" stroke="#C59B38" stroke-width="22" stroke-linecap="round"/>
+  <!-- Open Bible pages -->
+  <path d="M256 266C216 238 158 232 108 242L122 362C170 352 220 356 256 382C292 356 342 352 390 362L404 242C354 232 296 238 256 266Z" fill="#FFFDF7" stroke="#2D471B" stroke-width="18" stroke-linejoin="round"/>
+  <!-- Center spine -->
+  <path d="M256 266V382" stroke="#2D471B" stroke-width="14" stroke-linecap="round"/>
+  <!-- Subtle golden text lines on left page -->
+  <path d="M148 278C178 274 206 277 228 286M152 306C180 302 206 305 228 313M156 334C182 330 206 333 228 340" stroke="#C59B38" stroke-width="10" stroke-linecap="round"/>
+  <!-- Subtle golden text lines on right page -->
+  <path d="M364 278C334 274 306 277 284 286M360 306C332 302 306 305 284 313M356 334C330 330 306 333 284 340" stroke="#C59B38" stroke-width="10" stroke-linecap="round"/>
+  <!-- Golden swoosh accent underneath -->
+  <path d="M168 416C226 402 286 402 344 416" stroke="#C59B38" stroke-width="10" stroke-linecap="round" fill="none"/>
+</svg>

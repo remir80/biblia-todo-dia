@@ -1,0 +1,623 @@
+import {WifiOff} from 'lucide-react';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {DatePickerModal} from './components/DatePickerModal';
+import {HomeView} from './components/HomeView';
+import {DesktopHeader, MobileBottomNav, NavTab} from './components/Navigation';
+import {PlanPickerModal} from './components/PlanPickerModal';
+import {PlansView} from './components/PlansView';
+import {ReadingView} from './components/ReadingView';
+import {StatsView} from './components/StatsView';
+import {getMemorizeVerseForDay} from './data/memorize';
+import {
+  CustomPlanConfig,
+  PlanId,
+  getPlanDefinitions,
+  getPlanSchedule,
+} from './data/plans';
+import {DAILY_VERSES} from './data/verses';
+import {useOnlineStatus} from './hooks/useOnlineStatus';
+import {
+  AppState,
+  calculateCurrentPlanDay,
+  getTodayLocalDate,
+  loadAppState,
+  saveAppState,
+} from './utils/storage';
+
+const THEME_STORAGE_KEY = 'a_biblia_todo_dia_theme';
+
+function loadInitialDark(): boolean {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+  } catch {
+    return false;
+  }
+}
+
+export default function App() {
+  const [state, setState] = useState<AppState>(() => loadAppState());
+  const [isDark, setIsDark] = useState<boolean>(() => loadInitialDark());
+  const [activeTab, setActiveTab] = useState<NavTab>('inicio');
+  const [verseIndex, setVerseIndex] = useState<number>(() =>
+    Math.floor(Math.random() * DAILY_VERSES.length),
+  );
+  const [selectedDayOverride, setSelectedDayOverride] = useState<number | null>(null);
+  const [readingView, setReadingView] = useState<{day: number; returnTab: NavTab} | null>(null);
+  const [planPickerOpen, setPlanPickerOpen] = useState(false);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const isOnline = useOnlineStatus();
+
+  // Persist light/dark mode and toggle .dark class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+  }, [isDark]);
+
+  // Persist every change immediately to LocalStorage
+  useEffect(() => {
+    saveAppState(state);
+  }, [state]);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
+
+  const showNotice = (msg: string) => {
+    setNoticeMessage(msg);
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => {
+      setNoticeMessage(null);
+    }, 3200);
+  };
+
+  const plans = useMemo(() => getPlanDefinitions(state.customConfig), [state.customConfig]);
+  const activePlan = useMemo(
+    () => plans.find((p) => p.id === state.activePlanId) || plans[0],
+    [plans, state.activePlanId],
+  );
+  const schedule = useMemo(
+    () => getPlanSchedule(state.activePlanId, state.customConfig),
+    [state.activePlanId, state.customConfig],
+  );
+
+  const activeProgress = state.progressByPlan[state.activePlanId];
+  const {currentDay, hasStarted} = useMemo(
+    () => calculateCurrentPlanDay(activeProgress.startDate, schedule.length),
+    [activeProgress.startDate, schedule.length],
+  );
+
+  const viewingDay = selectedDayOverride
+    ? Math.max(1, Math.min(schedule.length, selectedDayOverride))
+    : currentDay;
+
+  const completedSet = useMemo(() => {
+    const valid = activeProgress.completedDays.filter((d) => d >= 1 && d <= schedule.length);
+    return new Set(valid);
+  }, [activeProgress.completedDays, schedule.length]);
+
+  const completedDaysCount = completedSet.size;
+  const pendingDaysCount = Math.max(0, schedule.length - completedDaysCount);
+  const completionPercent = schedule.length > 0 ? (completedDaysCount / schedule.length) * 100 : 0;
+
+  const {readChaptersCount, totalChaptersCount} = useMemo(() => {
+    let total = 0;
+    let read = 0;
+    for (const day of schedule) {
+      total += day.chapters.length;
+      if (completedSet.has(day.day)) {
+        read += day.chapters.length;
+      } else {
+        const checked = activeProgress.checkedChapters[day.day];
+        if (checked && checked.length > 0) {
+          const checkedSet = new Set(checked);
+          for (const ch of day.chapters) {
+            if (checkedSet.has(ch.id)) read++;
+          }
+        }
+      }
+    }
+    return {readChaptersCount: read, totalChaptersCount: total};
+  }, [schedule, completedSet, activeProgress.checkedChapters]);
+
+  const displayedReading = schedule[viewingDay - 1] || schedule[0];
+  const isTodayCompleted = completedSet.has(currentDay);
+  const isDisplayedCompleted = completedSet.has(viewingDay);
+
+  const overdueCount = useMemo(() => {
+    if (!hasStarted) return 0;
+    let count = 0;
+    for (let d = 1; d < currentDay; d++) {
+      if (!completedSet.has(d)) count++;
+    }
+    return count;
+  }, [hasStarted, currentDay, completedSet]);
+
+  const dailyVerse = useMemo(
+    () => DAILY_VERSES[verseIndex % DAILY_VERSES.length],
+    [verseIndex],
+  );
+  const memorizeInfo = useMemo(
+    () => getMemorizeVerseForDay(viewingDay, schedule.length),
+    [viewingDay, schedule.length],
+  );
+
+  const handleSelectTab = (tab: NavTab) => {
+    if (tab !== activeTab || readingView !== null) {
+      setVerseIndex((prev) => (prev + 1) % DAILY_VERSES.length);
+    }
+    setReadingView(null);
+    setActiveTab(tab);
+    mainRef.current?.scrollTo({top: 0, behavior: 'auto'});
+  };
+
+  const handleOpenReadingDay = (day: number, fromTab: NavTab) => {
+    const safeDay = Math.max(1, Math.min(schedule.length, day));
+    setReadingView({day: safeDay, returnTab: fromTab});
+    mainRef.current?.scrollTo({top: 0, behavior: 'auto'});
+  };
+
+  const handleToggleDayCompleted = (day: number) => {
+    const wasCompleted = completedSet.has(day);
+    setState((prev) => {
+      const planId = prev.activePlanId;
+      const prog = prev.progressByPlan[planId];
+      const nextSet = new Set(prog.completedDays);
+      const nextChecked = {...prog.checkedChapters};
+      const targetReading = schedule[day - 1];
+
+      if (nextSet.has(day)) {
+        nextSet.delete(day);
+        delete nextChecked[day];
+      } else {
+        nextSet.add(day);
+        if (targetReading && targetReading.chapters.length > 0) {
+          nextChecked[day] = targetReading.chapters.map((ch) => ch.id);
+        }
+      }
+
+      return {
+        ...prev,
+        progressByPlan: {
+          ...prev.progressByPlan,
+          [planId]: {
+            ...prog,
+            completedDays: Array.from(nextSet).sort((a, b) => a - b),
+            checkedChapters: nextChecked,
+          },
+        },
+      };
+    });
+
+    if (!wasCompleted) {
+      showNotice('Parabéns! Mais um dia concluído.');
+    }
+  };
+
+  const handleToggleChapter = (day: number, chapterId: string) => {
+    const targetReading = schedule[day - 1];
+    if (!targetReading) return;
+
+    let completedNow = false;
+    setState((prev) => {
+      const planId = prev.activePlanId;
+      const prog = prev.progressByPlan[planId];
+      const isAlreadyDayDone = prog.completedDays.includes(day);
+      const currentList = isAlreadyDayDone
+        ? targetReading.chapters.map((ch) => ch.id)
+        : prog.checkedChapters[day] || [];
+
+      const chapterSet = new Set(currentList);
+      if (chapterSet.has(chapterId)) {
+        chapterSet.delete(chapterId);
+      } else {
+        chapterSet.add(chapterId);
+      }
+
+      const nextChapters = Array.from(chapterSet);
+      const allDone =
+        targetReading.chapters.length > 0 &&
+        targetReading.chapters.every((ch) => chapterSet.has(ch.id));
+
+      const nextCompleted = new Set(prog.completedDays);
+      if (allDone) {
+        if (!nextCompleted.has(day)) completedNow = true;
+        nextCompleted.add(day);
+      } else {
+        nextCompleted.delete(day);
+      }
+
+      return {
+        ...prev,
+        progressByPlan: {
+          ...prev.progressByPlan,
+          [planId]: {
+            ...prog,
+            completedDays: Array.from(nextCompleted).sort((a, b) => a - b),
+            checkedChapters: {
+              ...prog.checkedChapters,
+              [day]: nextChapters,
+            },
+          },
+        },
+      };
+    });
+
+    if (completedNow) {
+      showNotice('Parabéns! Mais um dia concluído.');
+    }
+  };
+
+  const handleToggleBookRead = (bookId: string, markRead: boolean) => {
+    setState((prev) => {
+      const planId = prev.activePlanId;
+      const prog = prev.progressByPlan[planId];
+      const nextCompleted = new Set(prog.completedDays);
+      const nextChecked: Record<number, string[]> = {...prog.checkedChapters};
+
+      for (const day of schedule) {
+        const bookChapterIds = day.chapters
+          .filter((ch) => ch.bookId === bookId)
+          .map((ch) => ch.id);
+        if (bookChapterIds.length === 0) continue;
+
+        const baseList = nextCompleted.has(day.day)
+          ? day.chapters.map((ch) => ch.id)
+          : nextChecked[day.day] || [];
+        const chapterSet = new Set(baseList);
+
+        if (markRead) {
+          for (const id of bookChapterIds) chapterSet.add(id);
+        } else {
+          for (const id of bookChapterIds) chapterSet.delete(id);
+        }
+
+        const updatedList = Array.from(chapterSet);
+        if (updatedList.length > 0) {
+          nextChecked[day.day] = updatedList;
+        } else {
+          delete nextChecked[day.day];
+        }
+
+        const allDone =
+          day.chapters.length > 0 &&
+          day.chapters.every((ch) => chapterSet.has(ch.id));
+
+        if (allDone) {
+          nextCompleted.add(day.day);
+        } else {
+          nextCompleted.delete(day.day);
+        }
+      }
+
+      return {
+        ...prev,
+        progressByPlan: {
+          ...prev.progressByPlan,
+          [planId]: {
+            ...prog,
+            completedDays: Array.from(nextCompleted).sort((a, b) => a - b),
+            checkedChapters: nextChecked,
+          },
+        },
+      };
+    });
+
+    showNotice(markRead ? 'Livro marcado como lido.' : 'Marcações do livro removidas.');
+  };
+
+  const handleMarkAllDays = (markRead: boolean) => {
+    setState((prev) => {
+      const planId = prev.activePlanId;
+      const prog = prev.progressByPlan[planId];
+
+      if (!markRead) {
+        return {
+          ...prev,
+          progressByPlan: {
+            ...prev.progressByPlan,
+            [planId]: {
+              ...prog,
+              completedDays: [],
+              checkedChapters: {},
+            },
+          },
+        };
+      }
+
+      const allDays: number[] = [];
+      const allChecked: Record<number, string[]> = {};
+      for (const day of schedule) {
+        allDays.push(day.day);
+        if (day.chapters.length > 0) {
+          allChecked[day.day] = day.chapters.map((ch) => ch.id);
+        }
+      }
+
+      return {
+        ...prev,
+        progressByPlan: {
+          ...prev.progressByPlan,
+          [planId]: {
+            ...prog,
+            completedDays: allDays,
+            checkedChapters: allChecked,
+          },
+        },
+      };
+    });
+
+    showNotice(
+      markRead
+        ? 'Parabéns! Todos os dias foram marcados como lidos.'
+        : 'Todas as marcações foram removidas.',
+    );
+  };
+
+  const handleSelectPlan = (planId: PlanId, startDate?: string) => {
+    setSelectedDayOverride(null);
+    setState((prev) => ({
+      ...prev,
+      activePlanId: planId,
+      progressByPlan: startDate
+        ? {
+            ...prev.progressByPlan,
+            [planId]: {
+              ...prev.progressByPlan[planId],
+              startDate,
+            },
+          }
+        : prev.progressByPlan,
+    }));
+    const selected = plans.find((p) => p.id === planId);
+    if (selected) {
+      showNotice(
+        planId === state.activePlanId && startDate
+          ? 'Dia de início atualizado.'
+          : `Plano ${selected.name} selecionado.`,
+      );
+    }
+  };
+
+  const handleSaveCustomPlan = (config: CustomPlanConfig) => {
+    const newSchedule = getPlanSchedule('personalizado', config);
+    const maxDay = newSchedule.length;
+    setSelectedDayOverride(null);
+
+    setState((prev) => {
+      const prog = prev.progressByPlan.personalizado;
+      const validCompleted = prog.completedDays.filter((d) => d >= 1 && d <= maxDay);
+      return {
+        ...prev,
+        activePlanId: 'personalizado',
+        customConfig: config,
+        progressByPlan: {
+          ...prev.progressByPlan,
+          personalizado: {
+            ...prog,
+            completedDays: validCompleted,
+          },
+        },
+      };
+    });
+    showNotice('Plano Personalizado ativado.');
+  };
+
+  const handleChangeStartDate = (newDate: string) => {
+    setSelectedDayOverride(null);
+    setState((prev) => {
+      const planId = prev.activePlanId;
+      return {
+        ...prev,
+        progressByPlan: {
+          ...prev.progressByPlan,
+          [planId]: {
+            ...prev.progressByPlan[planId],
+            startDate: newDate,
+          },
+        },
+      };
+    });
+  };
+
+  const handleResetPlan = () => {
+    const today = getTodayLocalDate();
+    setSelectedDayOverride(null);
+    setState((prev) => {
+      const planId = prev.activePlanId;
+      return {
+        ...prev,
+        progressByPlan: {
+          ...prev.progressByPlan,
+          [planId]: {
+            startDate: today,
+            completedDays: [],
+            checkedChapters: {},
+          },
+        },
+      };
+    });
+    showNotice(`Plano ${activePlan.name} reiniciado.`);
+  };
+
+  const currentReadingDay = readingView
+    ? schedule[readingView.day - 1] || schedule[0]
+    : null;
+
+  const readingMemorizeInfo = currentReadingDay
+    ? getMemorizeVerseForDay(currentReadingDay.day, schedule.length)
+    : memorizeInfo;
+
+  const isHomeActive = !readingView && activeTab === 'inicio';
+
+  return (
+    <div className="h-[100svh] supports-[height:100dvh]:h-[100dvh] overflow-hidden bg-[#F6F8F9] dark:bg-[#091820] text-[#013446] dark:text-[#F0F4F6] flex flex-col transition-colors">
+      {/* Desktop top bar — 3 clean items: Início, Planos, Estatísticas + theme toggle */}
+      <DesktopHeader
+        activeTab={readingView ? readingView.returnTab : activeTab}
+        isDark={isDark}
+        onSelectTab={handleSelectTab}
+        onToggleTheme={() => setIsDark((prev) => !prev)}
+      />
+
+      {/* Main content area */}
+      <main
+        ref={mainRef}
+        className={`flex-1 min-h-0 ${
+          isHomeActive
+            ? 'overflow-hidden pb-2 lg:pb-3'
+            : 'overflow-y-auto overscroll-y-contain pb-4 lg:pb-6'
+        }`}
+      >
+        {readingView && currentReadingDay ? (
+          <ReadingView
+            plan={activePlan}
+            readingDay={currentReadingDay}
+            startDate={activeProgress.startDate}
+            isCompleted={completedSet.has(currentReadingDay.day)}
+            checkedChapterIds={activeProgress.checkedChapters[currentReadingDay.day] || []}
+            memorizeInfo={readingMemorizeInfo}
+            onToggleChapter={handleToggleChapter}
+            onToggleDayCompleted={handleToggleDayCompleted}
+            onNavigateDay={(nextDay) =>
+              setReadingView((prev) => (prev ? {...prev, day: nextDay} : null))
+            }
+            onBack={() => handleSelectTab(readingView.returnTab)}
+            backLabel={
+              readingView.returnTab === 'plano'
+                ? 'Voltar aos planos'
+                : 'Voltar ao início'
+            }
+          />
+        ) : activeTab === 'inicio' ? (
+          <HomeView
+            plan={activePlan}
+            currentDay={currentDay}
+            viewingDay={viewingDay}
+            startDate={activeProgress.startDate}
+            displayedReading={displayedReading}
+            completionPercent={completionPercent}
+            completedDaysCount={completedDaysCount}
+            pendingDaysCount={pendingDaysCount}
+            overdueCount={overdueCount}
+            readChaptersCount={readChaptersCount}
+            totalChaptersCount={totalChaptersCount}
+            isDisplayedCompleted={isDisplayedCompleted}
+            isTodayCompleted={isTodayCompleted}
+            checkedChapterIds={activeProgress.checkedChapters[viewingDay] || []}
+            verse={dailyVerse}
+            memorizeInfo={memorizeInfo}
+            isDark={isDark}
+            onToggleTheme={() => setIsDark((prev) => !prev)}
+            onChangePlan={() => setPlanPickerOpen(true)}
+            onToggleChapter={handleToggleChapter}
+            onToggleDayCompleted={handleToggleDayCompleted}
+            onOpenDatePicker={() => setDatePickerOpen(true)}
+            onBackToToday={() => setSelectedDayOverride(null)}
+          />
+        ) : activeTab === 'plano' ? (
+          <PlansView
+            plans={plans}
+            activePlanId={state.activePlanId}
+            activeStartDate={activeProgress.startDate}
+            customConfig={state.customConfig}
+            schedule={schedule}
+            completedSet={completedSet}
+            checkedChapters={activeProgress.checkedChapters}
+            onSelectPlan={handleSelectPlan}
+            onSaveCustomPlan={handleSaveCustomPlan}
+            onChangeStartDate={handleChangeStartDate}
+            onResetPlan={handleResetPlan}
+            onToggleDayCompleted={handleToggleDayCompleted}
+            onToggleBookRead={handleToggleBookRead}
+            onMarkAllDays={handleMarkAllDays}
+            onOpenReadingDay={(day) => handleOpenReadingDay(day, 'plano')}
+          />
+        ) : (
+          <StatsView
+            plan={activePlan}
+            completedDaysCount={completedDaysCount}
+            pendingDaysCount={pendingDaysCount}
+            completionPercent={completionPercent}
+          />
+        )}
+      </main>
+
+      {/* Mobile bottom nav — only 3 items: Início, Planos, Estatísticas */}
+      <MobileBottomNav
+        activeTab={readingView ? readingView.returnTab : activeTab}
+        onSelectTab={handleSelectTab}
+      />
+
+      {/* In-place plan picker modal */}
+      <PlanPickerModal
+        open={planPickerOpen}
+        onClose={() => setPlanPickerOpen(false)}
+        plans={plans}
+        activePlanId={state.activePlanId}
+        startDatesByPlan={{
+          'direto-365': state.progressByPlan['direto-365'].startDate,
+          'mix-365': state.progressByPlan['mix-365'].startDate,
+          'nt-365': state.progressByPlan['nt-365'].startDate,
+          personalizado: state.progressByPlan.personalizado.startDate,
+        }}
+        onSelectPlan={handleSelectPlan}
+        onCustomizePlan={() => handleSelectTab('plano')}
+      />
+
+      {/* In-place calendar date picker modal */}
+      <DatePickerModal
+        open={datePickerOpen}
+        onClose={() => setDatePickerOpen(false)}
+        plan={activePlan}
+        schedule={schedule}
+        startDate={activeProgress.startDate}
+        completedSet={completedSet}
+        currentDay={currentDay}
+        selectedDay={viewingDay}
+        onSelectDay={(day) => {
+          if (day === currentDay) {
+            setSelectedDayOverride(null);
+          } else {
+            setSelectedDayOverride(day);
+          }
+        }}
+      />
+
+      {/* Quiet inline toast notice */}
+      {noticeMessage && (
+        <div
+          className="fixed bottom-[82px] lg:bottom-8 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#013446] dark:bg-[#80A3AA] text-white dark:text-[#091820] text-sm font-medium shadow-lg whitespace-nowrap pointer-events-none"
+          role="status"
+          aria-live="polite"
+        >
+          {noticeMessage}
+        </div>
+      )}
+
+      {/* Discreet offline indicator */}
+      {!isOnline && (
+        <div
+          className="fixed top-3 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#355860] text-white text-xs font-medium shadow-md"
+          role="status"
+        >
+          <WifiOff className="w-3.5 h-3.5 shrink-0" />
+          <span className="whitespace-nowrap">Modo offline — seus dados estão salvos</span>
+        </div>
+      )}
+    </div>
+  );
+}

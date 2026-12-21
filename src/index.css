@@ -1,0 +1,146 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Exact palette extracted from A Bíblia Todo Dia logo */
+  --color-brand-teal: #013446;
+  --color-brand-teal-mid: #0D4B61;
+  --color-brand-slate: #80A2AA;
+  --color-brand-gold: #80A3AA;
+  --color-brand-gold-dark: #4A727B;
+  --color-brand-red: #AA3238;
+
+  /* Harmonious neutral surfaces matching the logo */
+  --color-ivory: #F6F8F9;
+  --color-cream: #FFFFFF;
+  --color-cream-deep: #EBF0F2;
+  --color-sand: #D4DFE3;
+  --color-sand-strong: #BCCBD1;
+
+  --color-olive-950: #012533;
+  --color-olive-900: #013446;
+  --color-olive-800: #084156;
+  --color-olive-700: #0D4B61;
+  --color-olive-600: #1D647D;
+  --color-olive-100: #E7EFF2;
+
+  --color-gold-600: #4A727B;
+  --color-gold-500: #80A3AA;
+  --color-gold-400: #9BBCC3;
+  --color-gold-100: #E7EFF1;
+}
+
+@layer base {
+  html {
+    background-color: #F6F8F9;
+    color: #013446;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html.dark {
+    background-color: #091820;
+    color: #F0F4F6;
+  }
+
+  body {
+    min-height: 100svh;
+    background-color: #F6F8F9;
+    color: #013446;
+    overflow-x: clip;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  html.dark body {
+    background-color: #091820;
+    color: #F0F4F6;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #0D4B61;
+      outline-offset: 2px;
+    }
+  }
+
+  html.dark button,
+  html.dark a,
+  html.dark input,
+  html.dark select,
+  html.dark textarea {
+    &:focus-visible {
+      outline: 2px solid #80A3AA;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.pb-safe {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.45rem, env(safe-area-inset-top));
+}
+
+.hero-btn-olive {
+  background: linear-gradient(180deg, #0D4B61 0%, #013446 100%);
+  box-shadow: 0 8px 20px -6px rgba(1, 52, 70, 0.35);
+}
+
+.hero-btn-olive:hover {
+  background: linear-gradient(180deg, #155B75 0%, #074157 100%);
+}
+
+.hero-btn-olive:active {
+  transform: scale(0.985);
+}
+
+html.dark .hero-btn-olive {
+  background: linear-gradient(180deg, #1C6682 0%, #0D4B61 100%);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.55);
+}
+
+.surface-card {
+  background-color: #FFFFFF;
+  border: 1px solid #D9E2E6;
+  box-shadow: 0 3px 14px -6px rgba(1, 52, 70, 0.08);
+}
+
+html.dark .surface-card {
+  background-color: #102530;
+  border: 1px solid #1E3B4A;
+  box-shadow: 0 3px 16px -6px rgba(0, 0, 0, 0.45);
+}
+
+.surface-card-soft {
+  background-color: #EFF4F5;
+  border: 1px solid #CBDCE0;
+}
+
+html.dark .surface-card-soft {
+  background-color: #162E3A;
+  border: 1px solid #264859;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
