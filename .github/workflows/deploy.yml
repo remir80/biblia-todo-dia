@@ -32,18 +32,24 @@ jobs:
           VITE_BASE_PATH: /leitura/
         run: npm run build
 
-      - name: Enviar arquivos para Hostinger (public_html/leitura/)
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          security: loose
-          local-dir: ./dist/
-          server-dir: public_html/leitura/
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/assets/aistudio/image_*.png
+      - name: Instalar lftp
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      - name: Enviar arquivos para Hostinger (/leitura/)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          OPTS="set ftp:ssl-allow true; set ssl:verify-certificate false; set ftp:passive-mode true; set net:timeout 20; set net:max-retries 3;"
+          if lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS cd public_html/leitura; bye"; then
+            TARGET="public_html/leitura"
+          elif lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS cd leitura; bye"; then
+            TARGET="leitura"
+          else
+            echo "Pasta leitura nao encontrada! Listando raiz do FTP:"
+            lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS ls; bye"
+            exit 1
+          fi
+          echo "Enviando para: $TARGET"
+          lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS mirror -R --verbose --delete --exclude-glob 'assets/aistudio/image_*.png' ./dist/ '$TARGET'; bye"
