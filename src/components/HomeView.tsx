@@ -1,11 +1,10 @@
+import {User} from 'firebase/auth';
 import {
   ArrowLeft,
   BookOpen,
   Calendar,
   CalendarDays,
   Check,
-  Moon,
-  Sun,
 } from 'lucide-react';
 import {useMemo} from 'react';
 import {ChapterRef} from '../data/bible';
@@ -14,6 +13,7 @@ import {PlanDefinition, ReadingDay} from '../data/plans';
 import {DailyVerse} from '../data/verses';
 import {addDaysToDate, formatShortDate} from '../utils/storage';
 import {BrandLogo} from './BrandLogo';
+import {ProfileButton} from './ProfileButton';
 
 interface HomeViewProps {
   plan: PlanDefinition;
@@ -36,8 +36,8 @@ interface HomeViewProps {
     startDay: number;
     endDay: number;
   };
-  isDark: boolean;
-  onToggleTheme: () => void;
+  user: User | null;
+  onOpenProfile: () => void;
   onChangePlan: () => void;
   onToggleChapter: (day: number, chapterId: string) => void;
   onToggleDayCompleted: (day: number) => void;
@@ -62,8 +62,8 @@ export function HomeView({
   checkedChapterIds,
   verse,
   memorizeInfo,
-  isDark,
-  onToggleTheme,
+  user,
+  onOpenProfile,
   onChangePlan,
   onToggleChapter,
   onToggleDayCompleted,
@@ -102,18 +102,7 @@ export function HomeView({
         <div className="max-w-md mx-auto px-4 py-2 flex items-center justify-between gap-3">
           <BrandLogo variant="hero" />
 
-          <button
-            onClick={onToggleTheme}
-            className="w-9 h-9 rounded-full flex items-center justify-center bg-[#F6F8F9] dark:bg-[#152D39] border border-[#D4DFE3] dark:border-[#244455] text-[#013446] dark:text-[#80A3AA] hover:bg-[#EBF0F2] dark:hover:bg-[#1C3B4B] transition-colors cursor-pointer shrink-0"
-            aria-label={isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-            title={isDark ? 'Tema claro' : 'Tema escuro'}
-          >
-            {isDark ? (
-              <Sun className="w-[17px] h-[17px]" strokeWidth={2} />
-            ) : (
-              <Moon className="w-[17px] h-[17px]" strokeWidth={2} />
-            )}
-          </button>
+          <ProfileButton user={user} onClick={onOpenProfile} size="sm" />
         </div>
       </header>
 

@@ -7,6 +7,7 @@ import {DesktopHeader, MobileBottomNav, NavTab} from './components/Navigation';
 import {NotesView} from './components/NotesView';
 import {PlanPickerModal} from './components/PlanPickerModal';
 import {PlansView} from './components/PlansView';
+import {ProfileModal} from './components/ProfileModal';
 import {ReadingView} from './components/ReadingView';
 import {StatsView} from './components/StatsView';
 import {getMemorizeVerseForDay} from './data/memorize';
@@ -64,6 +65,7 @@ export default function App() {
   const [readingView, setReadingView] = useState<{day: number; returnTab: NavTab} | null>(null);
   const [planPickerOpen, setPlanPickerOpen] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -756,12 +758,12 @@ export default function App() {
 
   return (
     <div className="h-[100svh] supports-[height:100dvh]:h-[100dvh] overflow-hidden bg-[#F6F8F9] dark:bg-[#091820] text-[#013446] dark:text-[#F0F4F6] flex flex-col transition-colors">
-      {/* Desktop top bar — 3 clean items: Início, Planos, Estatísticas + theme toggle */}
+      {/* Desktop top bar — Início, Planos, Notas, Estatísticas + profile button */}
       <DesktopHeader
         activeTab={readingView ? readingView.returnTab : activeTab}
-        isDark={isDark}
+        user={user}
         onSelectTab={handleSelectTab}
-        onToggleTheme={() => setIsDark((prev) => !prev)}
+        onOpenProfile={() => setProfileOpen(true)}
       />
 
       {/* Main content area */}
@@ -811,8 +813,8 @@ export default function App() {
             checkedChapterIds={activeProgress.checkedChapters[viewingDay] || []}
             verse={dailyVerse}
             memorizeInfo={memorizeInfo}
-            isDark={isDark}
-            onToggleTheme={() => setIsDark((prev) => !prev)}
+            user={user}
+            onOpenProfile={() => setProfileOpen(true)}
             onChangePlan={() => setPlanPickerOpen(true)}
             onToggleChapter={handleToggleChapter}
             onToggleDayCompleted={handleToggleDayCompleted}
@@ -904,6 +906,20 @@ export default function App() {
             setSelectedDayOverride(day);
           }
         }}
+      />
+
+      {/* In-place profile modal (Google login/cloud + theme toggle) */}
+      <ProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        user={user}
+        authReady={authReady}
+        syncStatus={syncStatus}
+        authError={authError}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((prev) => !prev)}
+        onSignIn={handleSignIn}
+        onSignOut={handleSignOut}
       />
 
       {/* Quiet inline toast notice */}

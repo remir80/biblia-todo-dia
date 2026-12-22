@@ -1,13 +1,15 @@
-import {BarChart3, BookOpen, Home, Moon, NotebookPen, Sun} from 'lucide-react';
+import {User} from 'firebase/auth';
+import {BarChart3, BookOpen, Home, NotebookPen} from 'lucide-react';
 import {BrandLogo} from './BrandLogo';
+import {ProfileButton} from './ProfileButton';
 
 export type NavTab = 'inicio' | 'notas' | 'plano' | 'estatisticas';
 
 interface DesktopHeaderProps {
   activeTab: NavTab;
-  isDark: boolean;
+  user: User | null;
   onSelectTab: (tab: NavTab) => void;
-  onToggleTheme: () => void;
+  onOpenProfile: () => void;
 }
 
 const NAV_ITEMS: {id: NavTab; label: string; Icon: typeof Home}[] = [
@@ -19,9 +21,9 @@ const NAV_ITEMS: {id: NavTab; label: string; Icon: typeof Home}[] = [
 
 export function DesktopHeader({
   activeTab,
-  isDark,
+  user,
   onSelectTab,
-  onToggleTheme,
+  onOpenProfile,
 }: DesktopHeaderProps) {
   return (
     <header className="hidden lg:flex items-center justify-between gap-8 max-w-5xl mx-auto px-8 py-4 w-full relative z-20">
@@ -58,20 +60,9 @@ export function DesktopHeader({
         })}
       </nav>
 
-      {/* Zone 3: Light / Dark theme toggle */}
+      {/* Zone 3: Profile / Google Login button */}
       <div className="flex items-center shrink-0">
-        <button
-          onClick={onToggleTheme}
-          className="w-10 h-10 rounded-full flex items-center justify-center bg-white dark:bg-[#102530] border border-[#D4DFE3] dark:border-[#1E3B4A] text-[#013446] dark:text-[#80A3AA] hover:bg-[#EBF0F2] dark:hover:bg-[#193544] transition-colors cursor-pointer"
-          aria-label={isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-          title={isDark ? 'Tema claro' : 'Tema escuro'}
-        >
-          {isDark ? (
-            <Sun className="w-[18px] h-[18px]" strokeWidth={1.9} />
-          ) : (
-            <Moon className="w-[18px] h-[18px]" strokeWidth={1.9} />
-          )}
-        </button>
+        <ProfileButton user={user} onClick={onOpenProfile} size="md" />
       </div>
     </header>
   );
