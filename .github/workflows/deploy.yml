@@ -39,7 +39,7 @@ jobs:
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          LFTP_PASSWORD: ${{ secrets.LFTP_PASSWORD }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           OPTS="set cmd:fail-exit true; set ftp:ssl-allow true; set ssl:verify-certificate false; set ftp:passive-mode true; set net:timeout 25; set net:max-retries 3;"
           TARGET=""
