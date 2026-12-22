@@ -16,6 +16,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         filename: 'sw-v2.js',
+        manifestFilename: 'manifest.json',
         registerType: 'autoUpdate',
         includeAssets: [
           'app-logo.svg',
@@ -32,10 +33,14 @@ export default defineConfig(() => {
           theme_color: '#013446',
           background_color: '#F6F8F9',
           display: 'standalone',
+          display_override: ['standalone', 'minimal-ui'],
           orientation: 'portrait',
           start_url: base,
           scope: base,
           lang: 'pt-BR',
+          dir: 'ltr',
+          categories: ['lifestyle', 'books'],
+          prefer_related_applications: false,
           icons: [
             {
               src: `${base}app-logo-192.png`,
@@ -60,7 +65,13 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,woff,woff2}'],
-          globIgnores: ['**/assets/aistudio/image_*.png', 'assets/aistudio/image_*.png'],
+          globIgnores: [
+            '**/assets/aistudio/image_*.png',
+            'assets/aistudio/image_*.png',
+            '**/play-store-*.png',
+            'play-store-*.png',
+          ],
+          navigateFallbackDenylist: [/\/privacidade\.html$/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
