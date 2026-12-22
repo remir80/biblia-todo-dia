@@ -39,17 +39,24 @@ jobs:
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          LFTP_PASSWORD: ${{ secrets.LFTP_PASSWORD }}
         run: |
-          OPTS="set ftp:ssl-allow true; set ssl:verify-certificate false; set ftp:passive-mode true; set net:timeout 20; set net:max-retries 3;"
-          if lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS cd public_html/leitura; bye"; then
-            TARGET="public_html/leitura"
-          elif lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS cd leitura; bye"; then
-            TARGET="leitura"
-          else
-            echo "Pasta leitura nao encontrada! Listando raiz do FTP:"
-            lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS ls; bye"
-            exit 1
+          OPTS="set cmd:fail-exit true; set ftp:ssl-allow true; set ssl:verify-certificate false; set ftp:passive-mode true; set net:timeout 25; set net:max-retries 3;"
+          TARGET=""
+          for DIR in "domains/ibt.org.br/public_html/leitura" "public_html/leitura" "leitura"; do
+            if lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS cd $DIR; cls -1 index.html; bye" >/dev/null 2>&1; then
+              TARGET="$DIR"
+              break
+            fi
+          done
+          if [ -z "$TARGET" ]; then
+            if lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS cls -1 index.html; bye" >/dev/null 2>&1; then
+              TARGET="."
+            else
+              echo "Pasta /leitura/ com index.html nao encontrada! Conteudo da raiz do FTP:"
+              lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "set ftp:ssl-allow true; set ssl:verify-certificate false; set ftp:passive-mode true; ls -la; bye"
+              exit 1
+            fi
           fi
-          echo "Enviando para: $TARGET"
-          lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS mirror -R --verbose --delete --exclude-glob 'assets/aistudio/image_*.png' ./dist/ '$TARGET'; bye"
+          echo "Enviando para pasta confirmada: $TARGET"
+          lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS cd $TARGET; mirror -R --verbose --delete --exclude-glob 'assets/aistudio/image_*.png' ./dist/ .; bye"
