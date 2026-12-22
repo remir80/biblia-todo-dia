@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
 import {PlanDefinition, PlanId} from '../data/plans';
+import {getTodayLocalDate} from '../utils/storage';
 import {CrossIcon, MenorahCrossIcon} from './PlanIcons';
 
 interface PlanPickerModalProps {
@@ -65,7 +66,7 @@ export function PlanPickerModal({
   useEffect(() => {
     if (open && !wasOpenRef.current) {
       setSelectedPlanId(null);
-      setSelectedStartDate(startDatesByPlan[activePlanId] || '');
+      setSelectedStartDate(getTodayLocalDate());
     }
     wasOpenRef.current = open;
   }, [open, activePlanId, startDatesByPlan]);
@@ -79,7 +80,7 @@ export function PlanPickerModal({
 
   const handleChoosePlan = (planId: PlanId) => {
     setSelectedPlanId(planId);
-    setSelectedStartDate(startDatesByPlan[planId] || '');
+    setSelectedStartDate(getTodayLocalDate());
   };
 
   const handleConfirm = () => {

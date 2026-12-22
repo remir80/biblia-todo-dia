@@ -19,6 +19,7 @@ interface HomeViewProps {
   plan: PlanDefinition;
   currentDay: number;
   viewingDay: number;
+  hasStarted: boolean;
   startDate: string;
   displayedReading: ReadingDay;
   completionPercent: number;
@@ -49,6 +50,7 @@ export function HomeView({
   plan,
   currentDay,
   viewingDay,
+  hasStarted,
   startDate,
   displayedReading,
   completionPercent,
@@ -161,7 +163,9 @@ export function HomeView({
               <BookOpen className="w-4 h-4 text-[#013446] dark:text-[#80A3AA] shrink-0" strokeWidth={2.2} />
               <h2 className="text-[14px] lg:text-[15px] font-bold text-[#013446] dark:text-[#F0F4F6] truncate">
                 {isViewingToday
-                  ? 'Leitura de hoje'
+                  ? hasStarted
+                    ? 'Leitura de hoje'
+                    : `Inicia em: ${formatShortDate(displayedDate)}`
                   : formatShortDate(displayedDate)}
               </h2>
               {!displayedReading.isRestDay && (

@@ -800,6 +800,7 @@ export default function App() {
             plan={activePlan}
             currentDay={currentDay}
             viewingDay={viewingDay}
+            hasStarted={hasStarted}
             startDate={activeProgress.startDate}
             displayedReading={displayedReading}
             completionPercent={completionPercent}
