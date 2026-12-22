@@ -15,6 +15,7 @@ export default defineConfig(() => {
       react(),
       tailwindcss(),
       VitePWA({
+        filename: 'sw-v2.js',
         registerType: 'autoUpdate',
         includeAssets: [
           'app-logo.svg',
@@ -59,6 +60,7 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,woff,woff2}'],
+          globIgnores: ['**/assets/aistudio/image_*.png', 'assets/aistudio/image_*.png'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
