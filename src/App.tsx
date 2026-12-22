@@ -19,6 +19,7 @@ import {
 } from './data/plans';
 import {DAILY_VERSES} from './data/verses';
 import {useOnlineStatus} from './hooks/useOnlineStatus';
+import {useReadingReminder} from './hooks/useReadingReminder';
 import {
   createCloudNote,
   deleteCloudNote,
@@ -35,6 +36,7 @@ import {
   sanitizeNoteInput,
   saveLocalNotes,
 } from './utils/notesStorage';
+import {playGentleChime} from './utils/readingReminder';
 import {
   AppState,
   calculateCurrentPlanDay,
@@ -44,6 +46,9 @@ import {
 } from './utils/storage';
 
 const THEME_STORAGE_KEY = 'a_biblia_todo_dia_theme';
+const READING_TIME_STORAGE_KEY = 'a_biblia_todo_dia_reading_time';
+const REMINDER_ENABLED_STORAGE_KEY = 'a_biblia_todo_dia_reminder_enabled';
+const REMINDER_MINUTES_STORAGE_KEY = 'a_biblia_todo_dia_reminder_minutes';
 
 function loadInitialDark(): boolean {
   try {
@@ -53,10 +58,43 @@ function loadInitialDark(): boolean {
   }
 }
 
+function loadInitialReadingTime(): string {
+  try {
+    const saved = window.localStorage.getItem(READING_TIME_STORAGE_KEY);
+    return saved && /^\d{2}:\d{2}$/.test(saved) ? saved : '07:00';
+  } catch {
+    return '07:00';
+  }
+}
+
+function loadInitialReminderEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(REMINDER_ENABLED_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function loadInitialReminderMinutes(): number {
+  try {
+    const raw = Number(window.localStorage.getItem(REMINDER_MINUTES_STORAGE_KEY));
+    return [0, 5, 10, 15, 30, 60].includes(raw) ? raw : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
   const [notes, setNotes] = useState<ReadingNote[]>(() => loadLocalNotes());
   const [isDark, setIsDark] = useState<boolean>(() => loadInitialDark());
+  const [readingTime, setReadingTime] = useState<string>(() => loadInitialReadingTime());
+  const [reminderEnabled, setReminderEnabled] = useState<boolean>(() =>
+    loadInitialReminderEnabled(),
+  );
+  const [reminderMinutesBefore, setReminderMinutesBefore] = useState<number>(() =>
+    loadInitialReminderMinutes(),
+  );
   const [activeTab, setActiveTab] = useState<NavTab>('inicio');
   const [verseIndex, setVerseIndex] = useState<number>(() =>
     Math.floor(Math.random() * DAILY_VERSES.length),
@@ -101,6 +139,36 @@ export default function App() {
       // ignore storage errors
     }
   }, [isDark]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(READING_TIME_STORAGE_KEY, readingTime);
+    } catch {
+      // ignore storage errors
+    }
+  }, [readingTime]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        REMINDER_ENABLED_STORAGE_KEY,
+        reminderEnabled ? 'true' : 'false',
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [reminderEnabled]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        REMINDER_MINUTES_STORAGE_KEY,
+        String(reminderMinutesBefore),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [reminderMinutesBefore]);
 
   // Persist every change immediately to LocalStorage
   useEffect(() => {
@@ -279,6 +347,34 @@ export default function App() {
     () => plans.find((p) => p.id === state.activePlanId) || plans[0],
     [plans, state.activePlanId],
   );
+
+  useReadingReminder({
+    enabled: reminderEnabled,
+    readingTime,
+    minutesBefore: reminderMinutesBefore,
+    planName: activePlan.name,
+    onInAppReminder: showNotice,
+  });
+
+  const handleToggleReminder = async () => {
+    if (reminderEnabled) {
+      setReminderEnabled(false);
+      showNotice('Aviso no app desativado.');
+      return;
+    }
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      if (Notification.permission === 'default') {
+        try {
+          await Notification.requestPermission();
+        } catch {
+          // continue with in-app/sound alert
+        }
+      }
+    }
+    playGentleChime();
+    setReminderEnabled(true);
+    showNotice('Aviso no app ativado.');
+  };
   const schedule = useMemo(
     () => getPlanSchedule(state.activePlanId, state.customConfig),
     [state.activePlanId, state.customConfig],
@@ -852,6 +948,12 @@ export default function App() {
             onSelectPlan={handleSelectPlan}
             onSaveCustomPlan={handleSaveCustomPlan}
             onChangeStartDate={handleChangeStartDate}
+            readingTime={readingTime}
+            onChangeReadingTime={setReadingTime}
+            reminderEnabled={reminderEnabled}
+            onToggleReminder={handleToggleReminder}
+            reminderMinutesBefore={reminderMinutesBefore}
+            onChangeReminderMinutes={setReminderMinutesBefore}
             onResetPlan={handleResetPlan}
             onToggleDayCompleted={handleToggleDayCompleted}
             onToggleBookRead={handleToggleBookRead}

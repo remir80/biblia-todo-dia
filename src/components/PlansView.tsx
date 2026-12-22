@@ -1,12 +1,16 @@
 import {User} from 'firebase/auth';
 import {
   BarChart3,
+  Bell,
+  BellOff,
   BookOpen,
   Calendar,
+  CalendarPlus,
   Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Clock,
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -19,6 +23,10 @@ import {
   ReadingDay,
   buildCustomSchedule,
 } from '../data/plans';
+import {
+  READING_REMINDER_OPTIONS,
+  downloadDailyAlarmIcs,
+} from '../utils/readingReminder';
 import {addDaysToDate} from '../utils/storage';
 import {CloudAccountCard} from './CloudAccountCard';
 import {CrossIcon, MenorahCrossIcon} from './PlanIcons';
@@ -41,6 +49,12 @@ interface PlansViewProps {
   onSelectPlan: (planId: PlanId) => void;
   onSaveCustomPlan: (config: CustomPlanConfig) => void;
   onChangeStartDate: (dateStr: string) => void;
+  readingTime: string;
+  onChangeReadingTime: (timeStr: string) => void;
+  reminderEnabled: boolean;
+  onToggleReminder: () => void;
+  reminderMinutesBefore: number;
+  onChangeReminderMinutes: (minutes: number) => void;
   onResetPlan: () => void;
   onToggleDayCompleted: (day: number) => void;
   onToggleBookRead: (bookId: string, markRead: boolean) => void;
@@ -111,6 +125,12 @@ export function PlansView({
   onSelectPlan,
   onSaveCustomPlan,
   onChangeStartDate,
+  readingTime,
+  onChangeReadingTime,
+  reminderEnabled,
+  onToggleReminder,
+  reminderMinutesBefore,
+  onChangeReminderMinutes,
   onResetPlan,
   onToggleDayCompleted,
   onToggleBookRead,
@@ -752,6 +772,94 @@ export function PlansView({
           aria-label="Configurar início do plano"
           className="rounded-xl border border-[#CBD8DD] dark:border-[#2B4F61] bg-[#F6F8F9] dark:bg-[#162E3A] px-3.5 py-2 text-[14px] font-medium text-[#013446] dark:text-[#F0F4F6] outline-none shrink-0"
         />
+      </section>
+
+      {/* Horário da leitura */}
+      <section className="surface-card rounded-2xl px-4 py-3.5 lg:px-5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#E7EFF2] dark:bg-[#162E3A] flex items-center justify-center text-[#013446] dark:text-[#80A3AA] shrink-0">
+              <Clock className="w-[18px] h-[18px]" strokeWidth={1.9} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[14.5px] font-semibold text-[#013446] dark:text-[#F0F4F6] leading-tight">
+                Horário da leitura
+              </p>
+              <p className="text-[12px] text-[#5E7B86] dark:text-[#93AEB9] mt-0.5">
+                Todo dia
+              </p>
+            </div>
+          </div>
+          <input
+            type="time"
+            value={readingTime}
+            onChange={(e) => onChangeReadingTime(e.target.value)}
+            aria-label="Horário da leitura todo dia"
+            className="rounded-xl border border-[#CBD8DD] dark:border-[#2B4F61] bg-[#F6F8F9] dark:bg-[#162E3A] px-3.5 py-2 text-[14px] font-medium text-[#013446] dark:text-[#F0F4F6] outline-none tabular-nums shrink-0"
+          />
+        </div>
+
+        <div className="pt-3 border-t border-[#EDF2F4] dark:border-[#1C3644] space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <label
+              htmlFor="reading-reminder-before"
+              className="text-[13px] font-medium text-[#013446] dark:text-[#F0F4F6]"
+            >
+              Avisar antes
+            </label>
+            <select
+              id="reading-reminder-before"
+              value={reminderMinutesBefore}
+              onChange={(e) => onChangeReminderMinutes(Number(e.target.value))}
+              className="rounded-xl border border-[#CBD8DD] dark:border-[#2B4F61] bg-[#F6F8F9] dark:bg-[#162E3A] px-3 py-1.5 text-[13px] font-medium text-[#013446] dark:text-[#F0F4F6] outline-none cursor-pointer"
+            >
+              {READING_REMINDER_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleReminder}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer ${
+                reminderEnabled
+                  ? 'bg-[#013446] dark:bg-[#80A3AA] text-white dark:text-[#091820]'
+                  : 'border border-[#CBD8DD] dark:border-[#2B4F61] text-[#013446] dark:text-[#F0F4F6] hover:bg-[#E7EFF2] dark:hover:bg-[#193544]'
+              }`}
+              aria-pressed={reminderEnabled}
+            >
+              {reminderEnabled ? (
+                <Bell className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
+              ) : (
+                <BellOff className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              )}
+              <span>{reminderEnabled ? 'Aviso no app ativo' : 'Ativar aviso no app'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                downloadDailyAlarmIcs(
+                  readingTime,
+                  reminderMinutesBefore,
+                  activePlan.name,
+                )
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#CBD8DD] dark:border-[#2B4F61] px-3.5 py-1.5 text-[12.5px] font-semibold text-[#013446] dark:text-[#F0F4F6] hover:bg-[#E7EFF2] dark:hover:bg-[#193544] transition-colors cursor-pointer"
+            >
+              <CalendarPlus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              <span>Adicionar alarme no calendário</span>
+            </button>
+          </div>
+
+          <p className="text-[11.5px] text-[#5E7B86] dark:text-[#93AEB9] leading-snug">
+            Para tocar no celular mesmo com o app fechado, adicione o alarme diário no calendário.
+          </p>
+        </div>
       </section>
 
       {/* 3. Divisão de capítulos ao longo do ano */}
