@@ -43,7 +43,7 @@ jobs:
         run: |
           OPTS="set cmd:fail-exit true; set ftp:ssl-allow true; set ssl:verify-certificate false; set ftp:passive-mode true; set net:timeout 25; set net:max-retries 3;"
           TARGET=""
-          for DIR in "domains/ibt.org.br/public_html/leitura" "public_html/leitura" "leitura"; do
+          for DIR in "leitura" "domains/ibt.org.br/public_html/leitura" "public_html/leitura"; do
             if lftp --env-password -u "$FTP_USERNAME" "$FTP_SERVER" -e "$OPTS cd $DIR; cls -1 index.html; bye" >/dev/null 2>&1; then
               TARGET="$DIR"
               break
